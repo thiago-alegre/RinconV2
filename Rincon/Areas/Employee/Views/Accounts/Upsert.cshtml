@@ -7,9 +7,10 @@
         : "Editar cuenta personal";
 }
 
-<form method="post" class="account-upsert-form">
+<form method="post" class="account-upsert-form" data-single-submit="true">
     <input asp-for="Id" type="hidden" />
     <input asp-for="Date" type="hidden" />
+    <input asp-for="OperationId" type="hidden" />
 
     <div class="admin-page py-4">
         <div class="admin-hero mb-4">
@@ -72,7 +73,7 @@
                     <a asp-action="Index" class="btn btn-soft-secondary compact-form-action">
                         Cancelar
                     </a>
-                    <button class="btn btn-primary compact-form-action">
+                    <button class="btn btn-primary compact-form-action" data-submitting-text="Guardando...">
                         Guardar
                     </button>
                 </div>

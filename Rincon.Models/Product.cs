@@ -6,6 +6,7 @@ namespace Rincon.Models;
 public class Product
 {
     public int Id { get; set; }
+    public Guid? OperationId { get; set; }
     [Timestamp]
     public uint Version { get; set; }
     [Required(ErrorMessage = "Ingrese el nombre del producto")]

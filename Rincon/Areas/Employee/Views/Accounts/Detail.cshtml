@@ -77,7 +77,7 @@
     @if (Model.CurrentDebt > 0)
     {
         <div class="content-card mb-4">
-            <form asp-action="Pay" method="post" class="personal-account-settle-form">
+            <form asp-action="Pay" method="post" class="personal-account-settle-form" data-single-submit="true">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Id" value="@Model.Account.Id" />
                 <input type="hidden" name="OperationId" value="@Model.PaymentOperationId" />
@@ -107,7 +107,7 @@
                        maxlength="500"
                        placeholder="Observación opcional" />
 
-                <button type="submit" class="btn btn-success btn-modern">
+                <button type="submit" class="btn btn-success btn-modern" data-submitting-text="Registrando...">
                     <i class="fa fa-check me-1"></i>
                     Registrar pago
                 </button>

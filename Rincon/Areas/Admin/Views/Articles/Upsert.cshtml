@@ -5,9 +5,10 @@
     ViewData["Title"] = isNewProduct ? "Crear producto" : "Editar producto";
 }
 
-<form method="post" enctype="multipart/form-data" class="product-upsert-form" novalidate>
+<form method="post" enctype="multipart/form-data" class="product-upsert-form" novalidate data-single-submit="true">
     <input asp-for="Id" type="hidden" />
     <input asp-for="Version" type="hidden" />
+    <input asp-for="OperationId" type="hidden" />
 
     <div class="admin-page py-4">
         <div class="admin-hero mb-4">
@@ -95,7 +96,7 @@
                     <a asp-action="Index" class="btn btn-soft-secondary compact-form-action">
                         Cancelar
                     </a>
-                    <button type="submit" class="btn btn-primary compact-form-action">
+                    <button type="submit" class="btn btn-primary compact-form-action" data-submitting-text="Guardando...">
                         @(isNewProduct ? "Crear producto" : "Guardar cambios")
                     </button>
                 </div>

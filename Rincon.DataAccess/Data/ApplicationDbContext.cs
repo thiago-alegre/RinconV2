@@ -33,13 +33,22 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(p => p.VoidedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
-        builder.Entity<PersonalAccount>().Property(p => p.OpeningBalance).HasPrecision(18, 2);
+        builder.Entity<PersonalAccount>(entity =>
+        {
+            entity.HasIndex(p => p.OperationId).IsUnique();
+            entity.Property(p => p.OpeningBalance).HasPrecision(18, 2);
+        });
         builder.Entity<DirectSaleReturn>().HasIndex(p => p.OperationId).IsUnique();
         builder.Entity<Expense>().HasIndex(p => p.OperationId).IsUnique();
         foreach (var property in builder.Model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?)))
             property.SetColumnType("timestamp without time zone");
 
-        builder.Entity<Product>(e => { e.Property(p => p.PurchasePrice).HasPrecision(18, 2); e.Property(p => p.SalePrice).HasPrecision(18, 2); });
+        builder.Entity<Product>(entity =>
+        {
+            entity.HasIndex(p => p.OperationId).IsUnique();
+            entity.Property(p => p.PurchasePrice).HasPrecision(18, 2);
+            entity.Property(p => p.SalePrice).HasPrecision(18, 2);
+        });
         builder.Entity<DirectSale>(entity =>
         {
             entity.HasIndex(sale => sale.OperationId).IsUnique();

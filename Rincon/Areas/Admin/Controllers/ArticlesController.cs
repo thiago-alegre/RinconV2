@@ -45,7 +45,7 @@ public class ArticlesController : Controller
     {
         if (!id.HasValue)
         {
-            return View(new Product());
+            return View(new Product { OperationId = Guid.NewGuid() });
         }
 
         var product = await _db.Products.FindAsync(id.Value);
@@ -55,6 +55,22 @@ public class ArticlesController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Upsert(Product input, IFormFile? image)
     {
+        if (input.Id == 0 && (!input.OperationId.HasValue || input.OperationId == Guid.Empty))
+        {
+            return BadRequest();
+        }
+
+        if (input.Id == 0)
+        {
+            var previous = await _db.Products.AsNoTracking()
+                .FirstOrDefaultAsync(product => product.OperationId == input.OperationId);
+            if (previous is not null)
+            {
+                TempData["success"] = "El producto ya había sido registrado";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
         var product = await FindProductForUpdateAsync(input.Id);
 
         if (input.Id != 0 && product is null)
@@ -66,6 +82,15 @@ public class ArticlesController : Controller
         ValidateImage(image);
         BusinessInput.Money(ModelState, nameof(input.SalePrice), input.SalePrice, true);
         BusinessInput.Money(ModelState, nameof(input.PurchasePrice), input.PurchasePrice, true);
+        if (input.Id == 0 && !string.IsNullOrWhiteSpace(input.Name))
+        {
+            var normalizedName = input.Name.Trim().ToLower();
+            if (await _db.Products.AsNoTracking().AnyAsync(existing =>
+                    existing.IsActive && existing.Name.Trim().ToLower() == normalizedName))
+            {
+                ModelState.AddModelError(nameof(input.Name), "Ya existe un producto activo con ese nombre");
+            }
+        }
         if (product is not null)
         {
             if (input.Version != product.Version) return Conflict();
@@ -77,7 +102,7 @@ public class ArticlesController : Controller
             return View(input);
         }
 
-        product ??= new Product();
+        product ??= new Product { OperationId = input.OperationId };
         ApplyEditableFields(product, input);
 
         var previousImageUrl = product.ImageUrl;
@@ -97,6 +122,16 @@ public class ArticlesController : Controller
         try
         {
             await _db.SaveChangesAsync();
+        }
+        catch (Exception exception) when (input.Id == 0 && ProductionSafety.IsDatabaseConflict(exception))
+        {
+            DeleteImage(newImageUrl);
+            _db.ChangeTracker.Clear();
+            var previous = await _db.Products.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.OperationId == input.OperationId);
+            if (previous is null) throw;
+            TempData["success"] = "El producto ya había sido registrado";
+            return RedirectToAction(nameof(Index));
         }
         catch
         {

@@ -94,6 +94,12 @@ namespace Rincon.Areas.Admin.Controllers
                 ModelState.AddModelError(nameof(vm.DNI), "El DNI solo puede contener números, sin puntos ni caracteres especiales.");
             }
 
+            if (string.IsNullOrEmpty(vm.Id) && !string.IsNullOrWhiteSpace(vm.DNI) &&
+                await _db.Users.AsNoTracking().AnyAsync(user => user.DNI == vm.DNI))
+            {
+                ModelState.AddModelError(nameof(vm.DNI), "Ya existe un usuario con ese DNI.");
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(vm);

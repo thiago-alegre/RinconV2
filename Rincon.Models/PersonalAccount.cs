@@ -8,6 +8,8 @@ namespace Rincon.Models
         [Key]
         public int Id { get; set; }
 
+        public Guid? OperationId { get; set; }
+
         [Required(ErrorMessage = "Ingrese el nombre completo")]
         [Display(Name = "Nombre completo")]
         public string FullName { get; set; } = string.Empty;

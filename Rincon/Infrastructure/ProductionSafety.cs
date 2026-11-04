@@ -70,6 +70,6 @@ public static class ProductionSafety
     public static bool IsDatabaseConflict(Exception exception) =>
         exception is Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException ||
         exception is PostgresException { SqlState: "40001" or "40P01" } ||
-        exception is PostgresException { SqlState: "23505", ConstraintName: "IX_DirectSales_OperationId" or "IX_PersonalAccountPayments_OperationId" or "IX_DirectSaleReturns_OperationId" or "IX_Expenses_OperationId" } ||
+        exception is PostgresException { SqlState: "23505", ConstraintName: "IX_DirectSales_OperationId" or "IX_PersonalAccountPayments_OperationId" or "IX_DirectSaleReturns_OperationId" or "IX_Expenses_OperationId" or "IX_Products_OperationId" or "IX_PersonalAccounts_OperationId" } ||
         (exception.InnerException is not null && IsDatabaseConflict(exception.InnerException));
 }

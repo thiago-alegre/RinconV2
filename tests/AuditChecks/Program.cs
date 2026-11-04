@@ -99,7 +99,11 @@ Check(product.Quantity==0 && await db.DirectSales.CountAsync()==stockBefore+1,"c
 product.Quantity=100; await db.SaveChangesAsync();
 var payHtml=await client.GetStringAsync("/Employee/Accounts/Detail/"+account.Id);
 var payForm=new Dictionary<string,string>{["__RequestVerificationToken"]=Field(payHtml,"__RequestVerificationToken"),["OperationId"]=Field(payHtml,"OperationId"),["Id"]=account.Id.ToString(),["AmountText"]="100",["PaymentMethod"]="1"};
-await Task.WhenAll(client.PostAsync("/Employee/Accounts/Pay",new FormUrlEncodedContent(payForm)),client.PostAsync("/Employee/Accounts/Pay",new FormUrlEncodedContent(payForm)));
+var concurrentPayments = await Task.WhenAll(
+    client.PostAsync("/Employee/Accounts/Pay",new FormUrlEncodedContent(payForm)),
+    client.PostAsync("/Employee/Accounts/Pay",new FormUrlEncodedContent(payForm)));
+Check(concurrentPayments.All(response => response.StatusCode == HttpStatusCode.Redirect),
+    "concurrent duplicate payment recovers without a 409 screen");
 Check(await db.PersonalAccountPayments.Where(p=>p.PersonalAccountId==account.Id).SumAsync(p=>p.Amount)==100,"concurrent full-debt payments cannot overcollect");
 var failure=await client.GetAsync("/Employee/Sales/GetAll?dateTo=9999-12-31");
 Check(failure.IsSuccessStatusCode,"maximum date no longer produces an overflow/500");

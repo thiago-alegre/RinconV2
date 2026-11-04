@@ -105,6 +105,27 @@ function initializeFittedText() {
     window.addEventListener("resize", fitAll);
 }
 
+document.addEventListener("submit", event => {
+    const form = event.target.closest?.('form[data-single-submit="true"]');
+
+    if (!form || event.defaultPrevented) {
+        return;
+    }
+
+    if (form.dataset.rinconSubmitting === "true") {
+        event.preventDefault();
+        return;
+    }
+
+    form.dataset.rinconSubmitting = "true";
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(button => {
+        button.disabled = true;
+        if (button.tagName === "BUTTON" && button.dataset.submittingText) {
+            button.textContent = button.dataset.submittingText;
+        }
+    });
+});
+
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initializeFittedText);
 } else {

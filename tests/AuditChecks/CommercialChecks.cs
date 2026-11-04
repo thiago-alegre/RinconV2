@@ -41,6 +41,39 @@ static class CommercialChecks
         check(!await db.DirectSales.AnyAsync(item => item.PersonalAccountId == legacyAccount.Id),
             "previous balance does not create products or sales");
 
+        var accountRetry = await Post("/Employee/Accounts/Upsert", legacyAccountForm);
+        check(accountRetry.StatusCode == HttpStatusCode.Redirect &&
+              await db.PersonalAccounts.CountAsync(item => item.OperationId == legacyAccount.OperationId) == 1,
+            "repeated account submission returns the original account without duplicating it");
+
+        var concurrentAccountForm = await Form("/Employee/Accounts/Upsert");
+        concurrentAccountForm["FullName"] = "Concurrent account";
+        concurrentAccountForm["DNI"] = Guid.NewGuid().ToString();
+        concurrentAccountForm["OpeningBalance"] = "0";
+        concurrentAccountForm["isActive"] = "true";
+        var concurrentAccounts = await Task.WhenAll(
+            Post("/Employee/Accounts/Upsert", concurrentAccountForm),
+            Post("/Employee/Accounts/Upsert", concurrentAccountForm));
+        var accountOperationId = Guid.Parse(concurrentAccountForm["OperationId"]);
+        check(concurrentAccounts.All(response => response.StatusCode == HttpStatusCode.Redirect) &&
+              await db.PersonalAccounts.CountAsync(item => item.OperationId == accountOperationId) == 1,
+            "concurrent account creation is idempotent");
+
+        var productForm = await Form("/Admin/Articles/Upsert");
+        productForm["Name"] = "Concurrent protected product";
+        productForm["Description"] = "Idempotency regression";
+        productForm["PurchasePrice"] = "10";
+        productForm["SalePrice"] = "20";
+        productForm["Quantity"] = "3";
+        productForm["IsActive"] = "true";
+        var concurrentProducts = await Task.WhenAll(
+            Post("/Admin/Articles/Upsert", productForm),
+            Post("/Admin/Articles/Upsert", productForm));
+        var productOperationId = Guid.Parse(productForm["OperationId"]);
+        check(concurrentProducts.All(response => response.StatusCode == HttpStatusCode.Redirect) &&
+              await db.Products.CountAsync(item => item.OperationId == productOperationId) == 1,
+            "concurrent product creation is idempotent");
+
         var account = new PersonalAccount
         {
             FullName = "Cancellation regression",

@@ -1,5 +1,7 @@
 param(
-    [string]$Version = (Get-Date -Format 'yyyyMMdd-HHmm')
+    [string]$Version = (Get-Date -Format 'yyyyMMdd-HHmm'),
+    [string]$FromMigration = '',
+    [string]$FromVersion = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,6 +14,14 @@ $zip = Join-Path $artifacts "$packageName.zip"
 
 if ($Version -notmatch '^[A-Za-z0-9._-]+$') {
     throw 'Version solo puede contener letras, números, punto, guion y guion bajo.'
+}
+
+if (($FromMigration -and -not $FromVersion) -or ($FromVersion -and -not $FromMigration)) {
+    throw 'FromMigration y FromVersion deben indicarse juntos.'
+}
+
+if ($FromVersion -and $FromVersion -notmatch '^[A-Za-z0-9._-]+$') {
+    throw 'FromVersion solo puede contener letras, números, punto, guion y guion bajo.'
 }
 
 foreach ($target in @($staging, $zip)) {
@@ -55,6 +65,16 @@ try {
         --no-build `
         --output (Join-Path $staging 'migrate-empty-database.sql')
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar el esquema para la base vacía.' }
+
+    if ($FromMigration) {
+        dotnet ef migrations script $FromMigration `
+            --project .\Rincon.DataAccess `
+            --startup-project .\Rincon `
+            --configuration Release `
+            --no-build `
+            --output (Join-Path $staging "migrate-$FromVersion-to-$Version.sql")
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la migración incremental.' }
+    }
 
     @(
         "Version=$Version"

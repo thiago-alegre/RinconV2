@@ -126,7 +126,7 @@ public class AccountsController : Controller
     {
         if (!id.HasValue)
         {
-            return View(new PersonalAccount());
+            return View(new PersonalAccount { OperationId = Guid.NewGuid() });
         }
 
         var account = await _db.PersonalAccounts.FindAsync(id.Value);
@@ -136,6 +136,29 @@ public class AccountsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Upsert(PersonalAccount input)
     {
+        if (input.Id == 0 && (!input.OperationId.HasValue || input.OperationId == Guid.Empty))
+        {
+            return BadRequest();
+        }
+
+        if (input.Id == 0)
+        {
+            var previous = await _db.PersonalAccounts.AsNoTracking()
+                .FirstOrDefaultAsync(account => account.OperationId == input.OperationId);
+            if (previous is not null)
+            {
+                TempData["success"] = "La cuenta ya había sido registrada";
+                return RedirectToAction(nameof(Detail), new { id = previous.Id });
+            }
+
+            var normalizedDni = input.DNI?.Trim();
+            if (!string.IsNullOrWhiteSpace(normalizedDni) &&
+                await _db.PersonalAccounts.AsNoTracking().AnyAsync(account => account.DNI.Trim() == normalizedDni))
+            {
+                ModelState.AddModelError(nameof(input.DNI), "Ya existe una cuenta personal con ese DNI");
+            }
+        }
+
         if (input.Id == 0)
         {
             BusinessInput.Money(ModelState, nameof(input.OpeningBalance), input.OpeningBalance);
@@ -150,7 +173,7 @@ public class AccountsController : Controller
 
         if (input.Id == 0)
         {
-            account = new PersonalAccount();
+            account = new PersonalAccount { OperationId = input.OperationId };
             account.OpeningBalance = input.OpeningBalance;
             _db.PersonalAccounts.Add(account);
         }
@@ -167,12 +190,24 @@ public class AccountsController : Controller
         }
 
         account.FullName = input.FullName.Trim();
-        account.DNI = input.DNI.Trim();
+        account.DNI = input.DNI!.Trim();
         account.Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
         account.Address = string.IsNullOrWhiteSpace(input.Address) ? null : input.Address.Trim();
         account.isActive = input.isActive;
 
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (Exception exception) when (input.Id == 0 && ProductionSafety.IsDatabaseConflict(exception))
+        {
+            _db.ChangeTracker.Clear();
+            var previous = await _db.PersonalAccounts.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.OperationId == input.OperationId);
+            if (previous is null) throw;
+            TempData["success"] = "La cuenta ya había sido registrada";
+            return RedirectToAction(nameof(Detail), new { id = previous.Id });
+        }
         TempData["success"] = "Cuenta personal guardada correctamente";
         return RedirectToAction(nameof(Index));
     }
@@ -206,10 +241,14 @@ public class AccountsController : Controller
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         if (input.OperationId == Guid.Empty) return BadRequest();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var previous = await _db.PersonalAccountPayments.AsNoTracking().FirstOrDefaultAsync(p => p.OperationId == input.OperationId);
         if (previous is not null)
-            return previous.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier) && previous.PersonalAccountId == input.Id
-                ? RedirectToAction(nameof(Detail), new { id = previous.PersonalAccountId }) : Conflict();
+        {
+            if (previous.UserId != userId || previous.PersonalAccountId != input.Id) return Conflict();
+            TempData["success"] = "El pago ya había sido registrado";
+            return RedirectToAction(nameof(Detail), new { id = previous.PersonalAccountId });
+        }
         if (!ModelState.IsValid || input.Notes?.Length > 500) return BadRequest();
         var accountExists = await _db.PersonalAccounts.AnyAsync(account => account.Id == input.Id && account.isActive);
 
@@ -258,11 +297,24 @@ public class AccountsController : Controller
             Notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim(),
             Date = DateTime.Now,
             PaymentMethod = input.PaymentMethod,
-            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            UserId = userId
         });
 
-        await _db.SaveChangesAsync();
-        await transaction.CommitAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (Exception exception) when (ProductionSafety.IsDatabaseConflict(exception))
+        {
+            await transaction.RollbackAsync();
+            _db.ChangeTracker.Clear();
+            var saved = await _db.PersonalAccountPayments.AsNoTracking()
+                .FirstOrDefaultAsync(payment => payment.OperationId == input.OperationId);
+            if (saved is null || saved.UserId != userId || saved.PersonalAccountId != input.Id) throw;
+            TempData["success"] = "El pago ya había sido registrado";
+            return RedirectToAction(nameof(Detail), new { id = saved.PersonalAccountId });
+        }
         TempData["success"] = "Pago registrado correctamente";
         return RedirectToAction(nameof(Detail), new { id = input.Id });
     }
