@@ -4,7 +4,7 @@ La publicación de la aplicación es reemplazable. Los datos persistentes deben 
 
 ## Directorios previstos en Linux
 
-- Aplicación: `/var/www/rinconv2/current`
+- Aplicación: `/var/www/rinconv2`
 - Fotos de productos: `/var/lib/rinconv2/uploads/products`
 - Claves de Data Protection: `/var/lib/rinconv2/keys`
 - Backups: `/var/backups/rinconv2`
@@ -34,6 +34,6 @@ Al finalizar, la base contendrá únicamente el esquema, roles y el administrado
 
 ## Backup
 
-`scripts/backup-postgres.sh` requiere `BACKUP_DIR`, `UPLOADS_DIR`, `DB_NAME`, `DB_USER` y `PGPASSWORD`. Genera y valida un dump PostgreSQL y un archivo comprimido de las fotos. Ambos forman una única unidad lógica de restauración: las fotos no deben excluirse del backup porque la base sólo conserva sus rutas.
+`scripts/backup-postgres.sh` genera y valida PostgreSQL, fotos y un manifiesto, y puede transferir el juego a Google Drive mediante rclone. La configuración y el procedimiento de recuperación están documentados en `docs/backup-and-recovery.md`. Las fotos no deben excluirse porque la base sólo conserva sus rutas.
 
 Además de la retención local, debe mantenerse una copia fuera del VPS.

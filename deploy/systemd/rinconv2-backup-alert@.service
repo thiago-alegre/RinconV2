@@ -1,0 +1,14 @@
+[Unit]
+Description=Alerta por fallo de backup de RinconV2 (%i)
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/rinconv2/backup.env
+ExecStart=/usr/local/sbin/rinconv2-backup-alert %i
+User=root
+Group=root
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

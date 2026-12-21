@@ -33,5 +33,7 @@ jobs:
         run: dotnet restore tests/AuditChecks/AuditChecks.csproj
       - name: PostgreSQL and HTTP regressions
         run: dotnet run --project tests/AuditChecks/AuditChecks.csproj -c Release --no-restore
+      - name: Backup script regressions
+        run: bash tests/backup/test-backup.sh
       - name: Publish
         run: dotnet publish Rincon/Rincon.csproj -c Release --no-restore -o artifacts/publish

@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup diario de RinconV2
+
+[Timer]
+OnCalendar=*-*-* 03:25:00
+Persistent=true
+RandomizedDelaySec=10m
+Unit=rinconv2-backup.service
+
+[Install]
+WantedBy=timers.target

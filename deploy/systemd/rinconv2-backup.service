@@ -1,0 +1,26 @@
+[Unit]
+Description=Backup local y remoto de RinconV2
+Wants=network-online.target
+After=network-online.target postgresql@18-main.service
+Requires=postgresql@18-main.service
+OnFailure=rinconv2-backup-alert@%n.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/rinconv2/backup.env
+ExecStart=/usr/local/sbin/rinconv2-backup
+User=root
+Group=root
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/backups/rinconv2 /var/lib/rinconv2/backup /run/rinconv2-backup
+RuntimeDirectory=rinconv2-backup
+RuntimeDirectoryMode=0700
+StateDirectory=rinconv2/backup
+StateDirectoryMode=0700
