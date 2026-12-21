@@ -90,8 +90,10 @@ retention() {
         -mtime "+$LOCAL_RETENTION_DAYS" "${find_action[@]}"
     if is_true "$REMOTE_ENABLED"; then
         rclone_run delete "$RCLONE_REMOTE" --min-age "${REMOTE_RETENTION_DAYS}d" \
-            --include "${DB_NAME}_*.dump" --include "${DB_NAME}_uploads_*.tar.gz" \
-            --include "${DB_NAME}_*.manifest" --exclude '*' "${rclone_args[@]}"
+            --filter "+ ${DB_NAME}_*.dump" \
+            --filter "+ ${DB_NAME}_uploads_*.tar.gz" \
+            --filter "+ ${DB_NAME}_*.manifest" \
+            --filter '- *' "${rclone_args[@]}"
     fi
 }
 

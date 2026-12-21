@@ -14,6 +14,7 @@ La publicación, las claves y las credenciales no se incluyen. Las claves de Dat
 
 - Las credenciales viven únicamente en `/etc/rinconv2/backup.env`, con modo `600`.
 - `rclone.conf` permanece fuera del repositorio.
+- El servicio permite escritura únicamente en el directorio de configuración de rclone para que OAuth pueda persistir la renovación del token.
 - Los archivos se crean con modo `600` y los directorios con modo `700`.
 - `flock` evita dos ejecuciones simultáneas.
 - No se utiliza `rclone sync`.
